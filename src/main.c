@@ -13,6 +13,7 @@ void compute_barycenter(size_t features, size_t rows, float *X, float *out_baryc
 void calculate_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
 size_t calculate_barycenter_criteria(float *classPos1, float *classNeg1, float *X, float *filtered, size_t numFeatures, size_t rows);
 int hardMargin2(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size);
+int softMargin4(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size, float C);
 void printVals(float *X)
 {
 	for (size_t i = 0; i < 5; i++)
@@ -553,6 +554,24 @@ int main()
 
 		// Misclassification calculation
 		// Soft-margin Problem 4
+	    printf("\n======== SOFT MARGIN SVM RESULTS ========\n");
+		float w[NUM_FEATURES] = {0.0};
+	    float b = 0.0;
+		//regulizator C for soft-margin SVM
+		float C = 1.0;
+		int totalSamples = count_1 + count_neg1;
+		int svm_result = softMargin4(X_class1, X_classNeg1, count_1, count_neg1, w, &b, totalSamples, C);
+		printf("Regularization parameter C: %.4f\n", C);
+		printf("Weight vector (w): [ ");
+		for (int i = 0; i < NUM_FEATURES; i++)
+			printf("%.4f ", w[i]);
+		printf("]\n");
+		printf("Bias (b): %.4f\n", b);
+		if (svm_result)
+			printf("All samples are correctly classified.\n");
+		else
+			printf("Some samples are misclassified.\n");
+		printf("=========================================\n");
 	}
 
 	// STEP #: Free heap memory
