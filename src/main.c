@@ -183,6 +183,29 @@ int solve_problem_7(const float *S1, int m, const float *S2, int n)
 	return is_linearly_separable;
 }
 
+// Tests functionality of solve_problem_7()
+void run_unit_test_p7()
+{
+	// linearly separable
+	float sep_S1[10] = {
+		10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
+		11.0f, 10.0f, 10.0f, 10.0f, 10.0f};
+	float sep_S2[10] = {
+		-10.0f, -10.0f, -10.0f, -10.0f, -10.0f,
+		-11.0f, -10.0f, -10.0f, -10.0f, -10.0f};
+	printf("Test 1 (Separable): %s\n",
+		   solve_problem_7(sep_S1, 2, sep_S2, 2) == 1 ? "PASS" : "FAIL");
+
+	// not linearly separable
+	float ovl_S1[10] = {
+		-5.0f, -5.0f, -5.0f, -5.0f, -5.0f,
+		5.0f, 5.0f, 5.0f, 5.0f, 5.0f};
+	float ovl_S2[5] = {
+		0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+	printf("Test 2 (Overlapping): %s\n",
+		   solve_problem_7(ovl_S1, 2, ovl_S2, 1) == 0 ? "PASS" : "FAIL");
+}
+
 void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t features)
 {
 
@@ -220,38 +243,38 @@ void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t feat
 		int p11 = result.problem11 == LP_FEASIBLE;
 		int p12 = result.problem12 == LP_FEASIBLE;
 		int p13 = result.problem13 == LP_FEASIBLE;
-/*
-		printf("\nPoint %zu (%s)\n", i + 1, i < m ? "Class -1" : "Class 1");
-		printf("Problem 11: %s\n", p11 ? "Feasible" : "Infeasible");
-		printf("Problem 12: %s\n", p12 ? "Feasible" : "Infeasible");
-		printf("Problem 13: %s\n", p13 ? "Feasible" : "Infeasible");
-*/
+		/*
+				printf("\nPoint %zu (%s)\n", i + 1, i < m ? "Class -1" : "Class 1");
+				printf("Problem 11: %s\n", p11 ? "Feasible" : "Infeasible");
+				printf("Problem 12: %s\n", p12 ? "Feasible" : "Infeasible");
+				printf("Problem 13: %s\n", p13 ? "Feasible" : "Infeasible");
+		*/
 		if (p11 && p12 && p13)
 		{
 			intersection_count++;
-			//printf("Classification: Conv(S1) AND Conv(S2)\n");
+			// printf("Classification: Conv(S1) AND Conv(S2)\n");
 		}
 		else if (!p11 && p12 && !p13)
 		{
 			S1_only_count++;
-			//printf("Classification: Conv(S1) ONLY\n");
+			// printf("Classification: Conv(S1) ONLY\n");
 		}
 		else if (!p11 && !p12 && p13)
 		{
 			S2_only_count++;
-			//printf("Classification: Conv(S2) ONLY\n");
+			// printf("Classification: Conv(S2) ONLY\n");
 		}
 		else if (!p11 && !p12 && !p13)
 		{
 			outside_count++;
-			//printf("Classification: OUTSIDE BOTH CONVEX HULLS\n");
+			// printf("Classification: OUTSIDE BOTH CONVEX HULLS\n");
 		}
 		else
 		{
 			error_count++;
-			//printf("Classification: INCONSISTENT LP RESULTS\n");
+			// printf("Classification: INCONSISTENT LP RESULTS\n");
 		}
-		}
+	}
 
 	printf("\n======== CONVEX HULL SUMMARY ========\n");
 	printf("Intersection: %zu\n", intersection_count);
@@ -269,7 +292,7 @@ int main()
 	float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
 
 	// STEP 1: Read from csv
-	FILE *file = fopen("../data2.csv", "r");
+	FILE *file = fopen("../infeasible_2500_uneven2.csv", "r");
 	if (!file)
 	{
 		// Clean up before exiting
@@ -340,6 +363,9 @@ int main()
 	printVals(X_classNeg1);
 	printf("\nCLASS 1 (First 5 rows):\n");
 	printVals(X_class1);
+
+	// test if problem 7 solver works
+	// run_unit_test_p7();
 
 	int is_linearly_separable = solve_problem_7(X_class1, count_1, X_classNeg1, count_neg1);
 
@@ -440,8 +466,9 @@ int main()
 		printf("Comparing filtered_pos1 of C with filtered_pos1_asm:\n");
 		correctnessCheckCriteria(filtered_pos1, filtered_pos1_asm, retained_pos1_count, NUM_FEATURES);
 
-		if(memcmp(filtered_neg1, filtered_neg1_asm, retained_neg1_count * NUM_FEATURES * sizeof(float)) == 0 &&
-		   memcmp(filtered_pos1, filtered_pos1_asm, retained_pos1_count * NUM_FEATURES * sizeof(float)) == 0){
+		if (memcmp(filtered_neg1, filtered_neg1_asm, retained_neg1_count * NUM_FEATURES * sizeof(float)) == 0 &&
+			memcmp(filtered_pos1, filtered_pos1_asm, retained_pos1_count * NUM_FEATURES * sizeof(float)) == 0)
+		{
 			int totalRetained = retained_neg1_count + retained_pos1_count;
 			float w[NUM_FEATURES] = {0.0};
 			float b = 0.0;
@@ -462,7 +489,9 @@ int main()
 			{
 				printf("\nThe dataset is NOT linearly separable.\n");
 			}
-		}else{
+		}
+		else
+		{
 			printf("C and ASM does not match");
 		}
 
