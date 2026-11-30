@@ -8,15 +8,14 @@
 #include "include/timing_helpers.h"
 
 #define DATASET_PATH "../infeasible_2500_uneven3.csv"
-#define MAX_ROWS 2500
+#define MAX_ROWS 8143
 #define PREVIEW_ROWS 5
-#define BENCHMARK_RUNS 5
+#define BENCHMARK_RUNS 10
 
 int main(void)
 {
     Dataset dataset;
 
-    // Input S1 and S2 from the CSV file.
     if (!load_csv(DATASET_PATH, MAX_ROWS, NUM_FEATURES, &dataset))
         return 1;
 
@@ -35,12 +34,21 @@ int main(void)
                   ? (size_t)dataset.count_pos1
                   : PREVIEW_ROWS,
               dataset.features);
+	printf("\n\n");
 
     int exit_code = 0;
-
+	
+	int separable = 0;
     // Problem 7: determine whether the two convex hulls intersect.
-    if (solve_problem_7(dataset.class_pos1, dataset.count_pos1,
-                        dataset.class_neg1, dataset.count_neg1))
+	double totalTimeP7 = 0.0;
+	for ( int i = 1 ; i < BENCHMARK_RUNS ; i++){
+		double start_p7 =  get_time_us();
+		separable = solve_problem_7(dataset.class_pos1, dataset.count_pos1,
+                        dataset.class_neg1, dataset.count_neg1);
+	 totalTimeP7 += (float)(get_time_us() - start_p7);
+	}
+
+    if ( separable )
     {
         PipelineResult asm_res = {
             .filtered_neg1 = malloc((size_t)dataset.count_neg1 * NUM_FEATURES * sizeof(float)),
@@ -63,7 +71,8 @@ int main(void)
             free_dataset(&dataset);
             return 1;
         }
-
+		asm_res.p7_ave = totalTimeP7;
+		c_res.p7_ave = totalTimeP7;
         exit_code = run_hard_margin_path(&dataset, 1, &asm_res);
         exit_code = run_hard_margin_path(&dataset, 0, &c_res);
     
@@ -89,7 +98,7 @@ int main(void)
                        c_res.retained_neg_count, c_res.retained_pos_count,
                        asm_res.retained_neg_count, asm_res.retained_pos_count);
             }
-
+			
         free(asm_res.filtered_neg1);
         free(asm_res.filtered_pos1);
         free(c_res.filtered_neg1);
@@ -97,15 +106,10 @@ int main(void)
     }
     else
     {
-
-        // Solve Problems 11-13, then solve soft-margin Problem 4.
-		double totalTimeSoft = 0.0;
-		for( int i = 0; i < BENCHMARK_RUNS ; i++){
 			double start = get_time_us();
         	run_soft_margin_path(&dataset);
-			totalTimeSoft += (float)(get_time_us() - start);
-		}
-		printf( " Average Time it took for soft margin: %.2f", totalTimeSoft/BENCHMARK_RUNS);
+			double endTime = get_time_us();
+		printf( " Time it took for soft margin: %.2f", endTime-start);
 		
 		
     }

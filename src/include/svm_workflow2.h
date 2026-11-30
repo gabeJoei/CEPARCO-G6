@@ -14,6 +14,11 @@ typedef struct
     float *filtered_pos1;
     size_t retained_neg_count;
     size_t retained_pos_count;
+    double criteria_ave;
+    double barycenter_ave;
+    double hard_margin_start_ave;
+    double hard_margin_end_ave;
+    double p7_ave;
 } PipelineResult;
 
 int run_hard_margin_path(const Dataset *dataset, int mode, PipelineResult *res);

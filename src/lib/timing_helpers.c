@@ -1,6 +1,6 @@
 #include <time.h>
+#include <stdio.h>
 #include "timing_helpers.h"
-
 double get_time_us(void)
 {
     struct timespec ts;
