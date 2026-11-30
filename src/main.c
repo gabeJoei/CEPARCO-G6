@@ -16,7 +16,6 @@ int main(void)
 {
     Dataset dataset;
 
-    // Input S1 and S2 from the CSV file.
     if (!load_csv(DATASET_PATH, MAX_ROWS, NUM_FEATURES, &dataset))
         return 1;
 
@@ -113,8 +112,6 @@ int main(void)
     }
     else
     {
-        // Solve Problems 11-13, then solve soft-margin Problem 4.
-		
 			double start = get_time_us();
         	run_soft_margin_path(&dataset);
 			double end= get_time_us();

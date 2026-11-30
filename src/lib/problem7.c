@@ -6,13 +6,12 @@
 
 // NOTE: S1 = class_1, m = # of elements in class_1,
 //       S2 = class_neg1, n = # of elements in class_neg1
-int solve_problem_7(const float *S1, int m, const float *S2, int n)
+int solve_problem_7(const float *S1, int m, const float *S2, int n, int verbose)
 {
     int total_vars = m + n;
     int total_rows = PROBLEM7_FEATURES + 2;
     int max_nz = total_vars * (PROBLEM7_FEATURES + 1);
 
-    // COO format for the constraint matrix. GLPK arrays start at index 1.
     int *ia = malloc((1 + max_nz) * sizeof(int));
     int *ja = malloc((1 + max_nz) * sizeof(int));
     double *ar = malloc((1 + max_nz) * sizeof(double));
@@ -21,7 +20,6 @@ int solve_problem_7(const float *S1, int m, const float *S2, int n)
     glp_set_prob_name(lp, "LP_Problem_7");
     glp_set_obj_dir(lp, GLP_MAX);
 
-    // Rows 1..5: features, row 6: sum alpha = 1, row 7: sum beta = 1.
     glp_add_rows(lp, total_rows);
     for (int k = 1; k <= PROBLEM7_FEATURES; k++)
     {
@@ -77,7 +75,11 @@ int solve_problem_7(const float *S1, int m, const float *S2, int n)
     }
 
     glp_load_matrix(lp, idx - 1, ia, ja, ar);
-    glp_simplex(lp, NULL);
+
+    glp_smcp parm;
+    glp_init_smcp(&parm);
+    parm.msg_lev = verbose ? GLP_MSG_ALL : GLP_MSG_OFF;
+    glp_simplex(lp, &parm);
 
     int status = glp_get_status(lp);
     int is_linearly_separable =
