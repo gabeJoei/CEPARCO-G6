@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "problem.h"
+#include "problem_helpers.h"
 
 float alphaWeightWithBounds(
     float *rowWeight,
