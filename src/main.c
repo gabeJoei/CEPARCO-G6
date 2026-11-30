@@ -267,7 +267,7 @@ int main()
 	float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
 
 	// STEP 1: Read from csv
-	FILE *file = fopen("../data2.csv", "r");
+	FILE *file = fopen("../infeasible_2500_uneven2.csv", "r");
 	if (!file)
 	{
 		// Clean up before exiting
