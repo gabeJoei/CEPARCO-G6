@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
+#include "problem.h"
 
 /* x_i is the current row 
     x_j is the incremented rows, including the current row.*/

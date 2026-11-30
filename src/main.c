@@ -1,19 +1,18 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "helpers.h"
 #include <glpk.h>
-#include "convex_hull_lp.h"
-#include "problem2.c"
 #include <time.h>
+#include "include/convex_hull_lp.h"
+#include "include/problem.h"
+#include "include/barycenter.h"
 #define MAX_ROWS 2500 // adjust as needed. The csv is 815x5
 #define NUM_FEATURES 5
 
-void compute_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
+//asm headers
 void calculate_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
 size_t calculate_barycenter_criteria(float *classPos1, float *classNeg1, float *X, float *filtered, size_t numFeatures, size_t rows);
-int hardMargin2(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size);
-int softMargin4(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size, float C);
+
 void printVals(float *X)
 {
 	for (size_t i = 0; i < 5; i++)
@@ -27,8 +26,6 @@ void printVals(float *X)
 			   X[i * NUM_FEATURES + 4]);
 	}
 }
-
-
 
 static double get_time_us(void) {
     struct timespec ts;

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#include "problem.h"
 
 float alphaWeightWithBounds(
     float *rowWeight,
