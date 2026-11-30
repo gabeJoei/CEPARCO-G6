@@ -1,4 +1,4 @@
-
+#include <stddef.h>
 size_t calculate_barycenter_criteria_c(
     size_t features,
     size_t rows,

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <interfaces/highs_c_api.h>
 #include "helpers.h"
 
 #define MAX_ROWS 1024 // adjust as needed. The csv is 815x5
@@ -112,7 +113,11 @@ void correctnessCheckEquations(float *barycenterC, float *barycenterASM, size_t 
 
 int main()
 {
-	// STEP 0: Initialize memory space for classes w/ features x1-x5 as rows float *X_classNeg1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float)); float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float)); // STEP 1: Read from csv
+	// STEP 0: Initialize memory space for classes w/ features x1-x5 as rows
+	float *X_classNeg1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
+	float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
+
+	// STEP 1: Read from csv
 	FILE *file = fopen("../data.csv", "r");
 	if (!file)
 	{
@@ -223,8 +228,6 @@ int main()
 		printCalculatedBarycenter(z_B_pos1, NUM_FEATURES);
 	}
 
-
-
 	/////////////////////////////////////////////////////////
 	// STEP 3: Apply C Barycenter Criteria
 	float *filtered_neg1 = malloc(count_neg1 * NUM_FEATURES * sizeof(float));
@@ -246,22 +249,18 @@ int main()
 		return 1;
 	}
 
+	/*
 	retained_neg1_count = calculate_barycenter_criteria(z_B_pos1, z_B_neg1, X_classNeg1, filtered_neg1_asm, NUM_FEATURES, count_neg1);
 	retained_pos1_count = calculate_barycenter_criteria(z_B_neg1, z_B_pos1, X_class1, filtered_pos1_asm, NUM_FEATURES, count_1);
-
-	
-	/*
 	printf("\n======== BARYCENTER CRITERIA ASM RESULTS ========\n");
 	printf("Class -1: %zu / %d retained\n", retained_neg1_count, count_neg1);
 	printf("Class  1: %zu / %d retained\n", retained_pos1_count, count_1);
 	printf("Retained Class -1 Samples:\n");
-	
 	printVals(filtered_neg1_asm);
 	printf("\nRetained Class 1 Samples:\n");
 	printVals(filtered_pos1_asm);
-	*/
-
 	printf("\n======================================================\n");
+	*/
 
 	retained_neg1_count = calculate_barycenter_criteria_c(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1, z_B_pos1, filtered_neg1);
 	retained_pos1_count = calculate_barycenter_criteria_c(NUM_FEATURES, count_1, X_class1, z_B_pos1, z_B_neg1, filtered_pos1);
