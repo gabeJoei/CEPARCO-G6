@@ -218,36 +218,36 @@ void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t feat
 		int p11 = result.problem11 == LP_FEASIBLE;
 		int p12 = result.problem12 == LP_FEASIBLE;
 		int p13 = result.problem13 == LP_FEASIBLE;
-
+/*
 		printf("\nPoint %zu (%s)\n", i + 1, i < m ? "Class -1" : "Class 1");
 		printf("Problem 11: %s\n", p11 ? "Feasible" : "Infeasible");
 		printf("Problem 12: %s\n", p12 ? "Feasible" : "Infeasible");
 		printf("Problem 13: %s\n", p13 ? "Feasible" : "Infeasible");
-
+*/
 		if (p11 && p12 && p13)
 		{
 			intersection_count++;
-			printf("Classification: Conv(S1) AND Conv(S2)\n");
+			//printf("Classification: Conv(S1) AND Conv(S2)\n");
 		}
 		else if (!p11 && p12 && !p13)
 		{
 			S1_only_count++;
-			printf("Classification: Conv(S1) ONLY\n");
+			//printf("Classification: Conv(S1) ONLY\n");
 		}
 		else if (!p11 && !p12 && p13)
 		{
 			S2_only_count++;
-			printf("Classification: Conv(S2) ONLY\n");
+			//printf("Classification: Conv(S2) ONLY\n");
 		}
 		else if (!p11 && !p12 && !p13)
 		{
 			outside_count++;
-			printf("Classification: OUTSIDE BOTH CONVEX HULLS\n");
+			//printf("Classification: OUTSIDE BOTH CONVEX HULLS\n");
 		}
 		else
 		{
 			error_count++;
-			printf("Classification: INCONSISTENT LP RESULTS\n");
+			//printf("Classification: INCONSISTENT LP RESULTS\n");
 		}
 		}
 
