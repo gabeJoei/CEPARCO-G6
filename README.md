@@ -12,7 +12,9 @@
 # Links to Videos:
 
 Short video of final implementation: https://youtu.be/gzm6zVC_1O4?si=geabnkRzEynzmfC3
+
 Short Video regarding mid milesone update: https://youtu.be/Y1XfzJOT3EU?si=cjUKtf7LXY6hccl9
+
 Short Video Pitch: https://youtu.be/7RpqtJcGeFo
 
 ---
