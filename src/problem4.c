@@ -3,15 +3,6 @@
 #include <stdio.h>
 #include <math.h>
 
-float dotProduct5D( float vec1[][5], float vec2[][5], int i, int j)
-{
-    return vec1[i][0] * vec2[j][0]
-            + vec1[i][1] * vec2[j][1]
-            + vec1[i][2] * vec2[j][2]
-            + vec1[i][3] * vec2[j][3]
-            + vec1[i][4] * vec2[j][4];
-}
-
 float alphaWeightWithBounds(
     float *rowWeight,
     float X[][5],
@@ -111,17 +102,6 @@ void calculatingBiasSoft(
         *b = sum / supportVectorCount;
     } else {
         *b = 0.0;
-    }
-}
-
-void calculatingSlope(float *rowWeights, int *class, float X[][5], float w[1][5],int size){
-    for (int i = 0; i < size; i++){
-        if (rowWeights[i] > 0.0){
-            float coeff = rowWeights[i] * class[i];
-            for (int j = 0; j < 5; j++){
-                w[0][j] += coeff * X[i][j];
-            }
-        }
     }
 }
 
