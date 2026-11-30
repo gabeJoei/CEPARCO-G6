@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "helpers.h"
+#include "convex_hull_lp.h"
 
 #define MAX_ROWS 1024 // adjust as needed. The csv is 815x5
 #define NUM_FEATURES 5
@@ -81,6 +82,80 @@ void correctnessCheckEquations(float *barycenterC, float *barycenterASM, size_t 
 		printf("All barycenter values match between C and ASM implementations.\n");
 	}
 }
+
+
+void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t features) {
+
+    size_t intersection_count = 0;
+    size_t S1_only_count = 0;
+    size_t S2_only_count = 0;
+    size_t outside_count = 0;
+    size_t error_count = 0;
+
+    printf("\n======== PROBLEMS 11-13 RESULTS ========\n");
+
+    // Test every point from S1 and S2
+    for (size_t i = 0; i < m + n; i++) {
+
+        const float *x;
+
+        if (i < m)
+            x = &S1[i * features];
+        else
+            x = &S2[(i - m) * features];
+
+        ConvexHullResult result = classify_point(x, S1, m, S2, n, features);
+
+        if (result.problem11 == LP_ERROR ||
+            result.problem12 == LP_ERROR ||
+            result.problem13 == LP_ERROR) {
+
+            error_count++;
+            printf("Point %zu: LP ERROR\n", i + 1);
+            continue;
+        }
+
+        int p11 = result.problem11 == LP_FEASIBLE;
+        int p12 = result.problem12 == LP_FEASIBLE;
+        int p13 = result.problem13 == LP_FEASIBLE;
+
+        printf("\nPoint %zu (%s)\n", i + 1, i < m ? "Class -1" : "Class 1");
+        printf("Problem 11: %s\n", p11 ? "Feasible" : "Infeasible");
+        printf("Problem 12: %s\n", p12 ? "Feasible" : "Infeasible");
+        printf("Problem 13: %s\n", p13 ? "Feasible" : "Infeasible");
+
+        if (p11 && p12 && p13) {
+            intersection_count++;
+            printf("Classification: Conv(S1) AND Conv(S2)\n");
+        }
+        else if (!p11 && p12 && !p13) {
+            S1_only_count++;
+            printf("Classification: Conv(S1) ONLY\n");
+        }
+        else if (!p11 && !p12 && p13) {
+            S2_only_count++;
+            printf("Classification: Conv(S2) ONLY\n");
+        }
+        else if (!p11 && !p12 && !p13) {
+            outside_count++;
+            printf("Classification: OUTSIDE BOTH CONVEX HULLS\n");
+        }
+        else {
+            error_count++;
+            printf("Classification: INCONSISTENT LP RESULTS\n");
+        }
+    }
+
+    printf("\n======== CONVEX HULL SUMMARY ========\n");
+    printf("Intersection: %zu\n", intersection_count);
+    printf("Conv(S1) only: %zu\n", S1_only_count);
+    printf("Conv(S2) only: %zu\n", S2_only_count);
+    printf("Outside both: %zu\n", outside_count);
+    printf("Errors/Inconsistent results: %zu\n", error_count);
+    printf("Total tested: %zu\n", m + n);
+}
+
+
 int main()
 {
 	// STEP 0: Initialize memory space for classes w/ features x1-x5 as rows
@@ -262,6 +337,21 @@ int main()
 	free(filtered_pos1);
 	free(filtered_neg1_asm);
 	free(filtered_pos1_asm);
+
+
+	// // STEP 4: Check Problem 7 feasibility
+
+	// if (problem7_feasible) {
+	// 	// Problems 11, 12, and 13
+	// 	run_convex_hull_tests(X_classNeg1, count_neg1, X_class1, count_1, NUM_FEATURES);
+
+	// 	// Misclassification calculation
+	// 	// Soft-margin Problem 4
+	// }
+	// else {
+
+	// 	// Problem 2 branch
+	// }
 
 	// STEP #: Free heap memory
 	free(X_classNeg1);
