@@ -4,6 +4,7 @@
 #include "helpers.h"
 #include <glpk.h>
 #include "convex_hull_lp.h"
+#include "problem2.c"
 
 #define MAX_ROWS 9000 // adjust as needed. The csv is 815x5
 #define NUM_FEATURES 5
@@ -11,7 +12,7 @@
 void compute_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
 void calculate_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
 size_t calculate_barycenter_criteria(float *classPos1, float *classNeg1, float *X, float *filtered, size_t numFeatures, size_t rows);
-
+int hardMargin2(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size);
 void printVals(float *X)
 {
 	for (size_t i = 0; i < 5; i++)
@@ -217,7 +218,7 @@ void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t feat
 		int p11 = result.problem11 == LP_FEASIBLE;
 		int p12 = result.problem12 == LP_FEASIBLE;
 		int p13 = result.problem13 == LP_FEASIBLE;
-/*
+
 		printf("\nPoint %zu (%s)\n", i + 1, i < m ? "Class -1" : "Class 1");
 		printf("Problem 11: %s\n", p11 ? "Feasible" : "Infeasible");
 		printf("Problem 12: %s\n", p12 ? "Feasible" : "Infeasible");
@@ -248,7 +249,6 @@ void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t feat
 			error_count++;
 			printf("Classification: INCONSISTENT LP RESULTS\n");
 		}
-*/
 		}
 
 	printf("\n======== CONVEX HULL SUMMARY ========\n");
@@ -437,6 +437,32 @@ int main()
 		correctnessCheckCriteria(filtered_neg1, filtered_neg1_asm, retained_neg1_count, NUM_FEATURES);
 		printf("Comparing filtered_pos1 of C with filtered_pos1_asm:\n");
 		correctnessCheckCriteria(filtered_pos1, filtered_pos1_asm, retained_pos1_count, NUM_FEATURES);
+
+		if(memcmp(filtered_neg1, filtered_neg1_asm, retained_neg1_count * NUM_FEATURES * sizeof(float)) == 0 &&
+		   memcmp(filtered_pos1, filtered_pos1_asm, retained_pos1_count * NUM_FEATURES * sizeof(float)) == 0){
+			int totalRetained = retained_neg1_count + retained_pos1_count;
+			float w[NUM_FEATURES] = {0.0};
+			float b = 0.0;
+			int svm_result = hardMargin2(filtered_pos1, filtered_neg1, retained_pos1_count, retained_neg1_count, w, &b, totalRetained);
+			if (svm_result)
+			{
+				printf("\n======== HARD MARGIN SVM RESULTS ========\n");
+				printf("The dataset is linearly separable.\n");
+				printf("Weight vector (w): [ ");
+				for (size_t i = 0; i < NUM_FEATURES; i++)
+				{
+					printf("%.4f ", w[i]);
+				}
+				printf("]\n");
+				printf("Bias (b): %.4f\n", b);
+			}
+			else
+			{
+				printf("\nThe dataset is NOT linearly separable.\n");
+			}
+		}else{
+			printf("C and ASM does not match");
+		}
 
 		free(filtered_neg1);
 		free(filtered_pos1);

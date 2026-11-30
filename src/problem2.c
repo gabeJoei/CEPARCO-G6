@@ -131,17 +131,40 @@ Variables Used: class: points to the array of class labels for each row (either 
 Return Value: 1 if the dataset is linearly separable, 0 otherwise
 */
 
-int hardMargin2(int *class, float X[][5], int size){
-   float *rowWeights = (float*)calloc(size, sizeof(float));
-   if (rowWeights == NULL){
-       fprintf(stderr, "Memory allocation failed for rowWeights.\n");
+int hardMargin2(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size){
+   float (*X)[5] = malloc(size * 5 * sizeof(float));
+   int *class = malloc(size * sizeof(int));
+   float *rowWeights = calloc(size, sizeof(float));
+
+   if (X == NULL || class == NULL || rowWeights == NULL){
+       fprintf(stderr, "Memory allocation failed.\n");
+       free(X);
+       free(class);
+       free(rowWeights);
        return 0;
    }
-   float w[1][5]= {0.0, 0.0, 0.0, 0.0, 0.0};
-   float b = 0.0;
+  
+   float w_c[1][5] = {{0.0, 0.0, 0.0, 0.0, 0.0}};
    float maxNorm = 1.0;
    const int maxIterations = 5000;
    const float tolerance = 1e-6;
+
+   int index = 0;
+   for (int i = 0; i < pos_count; i++){
+       for (int j = 0; j < 5; j++){
+           X[index][j] = filtered_pos1[i * 5 + j];
+       }
+       class[index] = 1;
+       index++;
+   }
+   for (int i = 0; i < neg_count; i++){
+       for (int j = 0; j < 5; j++){
+           X[index][j] = filtered_neg1[i * 5 + j];
+       }
+       class[index] = -1;
+       index++;
+   }
+
 
    for (int i = 0; i < size; i++){
        float norm = dotProduct5D(X, X, i, i);
@@ -160,19 +183,25 @@ int hardMargin2(int *class, float X[][5], int size){
         BalanceViaShifting(rowWeights, size, class);
         if (maxWeightChange < tolerance) break;
    }
-    calculatingSlope(rowWeights, class, X, w, size);
-    calculatingBias(rowWeights, class, X, w, &b, size);
+    calculatingSlope(rowWeights, class, X, w_c, size);
+    calculatingBias(rowWeights, class, X, w_c, b, size);
 
     int isLinearlySeparable = 1;
     for (int i = 0; i < size; i++){
-        float decisionValue = dotProduct5D(w, X, 0, i) + b;
+        float decisionValue = dotProduct5D(w_c, X, 0, i) + (*b);
         if (class[i] * decisionValue <= 0.95){
             isLinearlySeparable = 0;
             break;
         }
     }
 
+    for (int j = 0; j < 5; j++){
+        w[j] = w_c[0][j];
+    }
+    
     free(rowWeights);
+    free(class);
+    free(X);
     return isLinearlySeparable;
 }
 
