@@ -7,7 +7,7 @@
 #include "include/svm_workflow2.h"
 #include "include/timing_helpers.h"
 
-#define DATASET_PATH "../data2.csv"
+#define DATASET_PATH "../infeasible_2500_uneven3.csv"
 #define MAX_ROWS 8143
 #define PREVIEW_ROWS 5
 #define BENCHMARK_RUNS 10
