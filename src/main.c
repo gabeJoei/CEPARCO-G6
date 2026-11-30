@@ -7,7 +7,7 @@
 #include "include/svm_workflow2.h"
 #include "include/timing_helpers.h"
 
-#define DATASET_PATH "../infeasible_2500_uneven3.csv"
+#define DATASET_PATH "../data2.csv"
 #define MAX_ROWS 8143
 #define PREVIEW_ROWS 5
 #define BENCHMARK_RUNS 10
@@ -39,17 +39,23 @@ int main(void)
 
     int exit_code = 0;
 	
-		int separable = 0;
-    // Problem 7: determine whether the two convex hulls intersect.
-	double totalTimeP7 = 0.0;
-	for ( int i = 1 ; i < BENCHMARK_RUNS ; i++){
-		double start_p7 =  get_time_us();
-		separable = solve_problem_7(dataset.class_pos1, dataset.count_pos1,
-                        dataset.class_neg1, dataset.count_neg1);
-	 totalTimeP7 += (float)(get_time_us() - start_p7);
-	}
+	double time_p7 = 0.0;
+	int is_separable = 0;
 
-    if ( separable )
+	for (int i = 0; i <= BENCHMARK_RUNS; i++)
+	{
+		double start = get_time_us();
+		is_separable = solve_problem_7(dataset.class_pos1, dataset.count_pos1,
+				dataset.class_neg1, dataset.count_neg1, 0);
+		double end = get_time_us();
+		if (i > 0)
+			time_p7 += (end - start);
+	}
+	double p7_ave = time_p7 / BENCHMARK_RUNS;
+	printf("\n======== PROBLEM 7 (GLPK SOLVER LOG) ========\n");
+	is_separable=solve_problem_7(dataset.class_pos1, dataset.count_pos1,
+					dataset.class_neg1, dataset.count_neg1, 1);
+    if ( is_separable )
     {
         PipelineResult asm_res = {
             .filtered_neg1 = malloc((size_t)dataset.count_neg1 * NUM_FEATURES * sizeof(float)),
@@ -72,8 +78,8 @@ int main(void)
             free_dataset(&dataset);
             return 1;
         }
-		asm_res.p7_ave = totalTimeP7;
-		c_res.p7_ave = totalTimeP7;
+		asm_res.p7_ave = p7_ave;
+		c_res.p7_ave = p7_ave;
         exit_code = run_hard_margin_path(&dataset, 1, &asm_res);
         exit_code = run_hard_margin_path(&dataset, 0, &c_res);
     
@@ -111,10 +117,13 @@ int main(void)
 		
 			double start = get_time_us();
         	run_soft_margin_path(&dataset);
-			double endTime = get_time_us();
-		printf( " Time it took for soft margin: %.2f", endTime-start);
+			double end= get_time_us();
 		
-		
+	printf("\n-------- TIMING SUMMARY ( Soft Margin, Avg of %d runs) --------\n", BENCHMARK_RUNS);
+    printf("Stage 0 (Problem 7) : %.2f us\n", time_p7);
+	printf("Stage 1 (Soft Margin (feasible)) : %.2f us\n", end-start);
+	printf("Stage 2 (Whole Pipeline)   : %.2f us\n", p7_ave+ (end-start));
+	
     }
 
     free_dataset(&dataset);
