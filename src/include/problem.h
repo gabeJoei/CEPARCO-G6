@@ -16,6 +16,6 @@ void calculatingBiasSoft(float *rowWeights, int *class, float X[][5], float w[1]
 int softMargin4(const float *filtered_pos1, const float *filtered_neg1, size_t pos_count, size_t neg_count, float w[5], float *b, int size, float C);
 
 //problem 7
-int solve_problem_7(const float *S1, int m, const float *S2, int n, int verbose);
+int solve_problem_7(const float *S1, int m, const float *S2, int n);
 
 #endif
