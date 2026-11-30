@@ -11,7 +11,7 @@
 
 #define BENCHMARK_RUNS 5
 
-int run_hard_margin_path(const Dataset *dataset)
+int run_hard_margin_path(const Dataset *dataset, int mode)
 {
     const size_t features = dataset->features;
     float z_B_neg1[features];
