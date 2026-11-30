@@ -1,5 +1,6 @@
 #include <stdio.h>
-
+#include <math.h>
+#include <stdlib.h>
 
 /* x_i is the current row 
     x_j is the incremented rows, including the current row.*/
@@ -49,13 +50,14 @@ size_t hardMargin_problem2()
 
 
 /*
-    Balances the weights by shifting them based on the residual and active count.
+    Short description: Balances the weights by shifting them based on the residual and active count.
+                       Active count refers to the number of rows that have a weight greater than 0.0.
     variables Used: rowWeight: points to the weight of the current row
                     size: the total number of rows in the dataset
                     class: points to the array of class labels for each row (either 1 or -1)
  */
 void BalanceViaShifting( float *rowWeight, int size, int *class){
-    for ( int k=0; k < size ; k++){
+    for ( int k=0; k < 10 ; k++){
         float residual = 0.0;
         int activeCount = 0;
         for ( int j=0; j < size ; j++){
@@ -69,9 +71,108 @@ void BalanceViaShifting( float *rowWeight, int size, int *class){
         float shift = residual / activeCount;
         for ( int i = 0; i < size; i++){
             if (rowWeight[i] > 0.0){
-                rowWeight[i] -= shift;
+                rowWeight[i] -= shift * class[i];
                 if (rowWeight[i] < 0.0) rowWeight[i] = 0.0;
             }
         }
     }
 }
+
+/*
+Short Description: This function calculates the weights for each row in the dataset based on the alphaWeight function.
+Variables Used: rowWeight: points to the weight of the current row
+                X: points to the 5D array of the rows
+                size: the total number of rows in the dataset
+                class: points to the array of class labels for each row (either 1 or -1)
+                w: holds the calculated weight for each active row, which will help determine the border between class 1 and class -1.
+
+*/
+
+void calculatingSlope(float *rowWeights, int *class, float X[][5], float w[1][5],int size){
+    for (int i = 0; i < size; i++){
+        if (rowWeights[i] > 0.0){
+            float coeff = rowWeights[i] * class[i];
+            for (int j = 0; j < 5; j++){
+                w[0][j] += coeff * X[i][j];
+            }
+        }
+    }
+}
+
+/*
+Short Description: This function calculates the bias term for the decision boundary based on the support vectors.
+Variables Used: rowWeights: points to the weight of the current row
+                class: points to the array of class labels for each row (either 1 or -1)
+                X: points to the 5D array of the rows
+                b: holds the calculated bias term for the decision boundary.
+                size: the total number of rows in the dataset
+*/
+void calculatingBias(float *rowWeights, int *class, float X[][5], float w[1][5], float *b, int size){
+    float sum = 0.0;
+    int supporVCount = 0;
+    for (int i = 0; i < size; i++){
+        if (rowWeights[i] > 0.0){
+            sum += class[i] - dotProduct5D(w, X, 0, i);
+            supporVCount++;
+        }
+    }
+    if (supporVCount > 0){
+        *b = sum / supporVCount;
+    } else {
+        *b = 0.0;
+    }
+}
+
+/*
+Short Description: This function checks if the dataset is linearly separable using a hard margin SVM approach.
+Variables Used: class: points to the array of class labels for each row (either 1 or -1)
+                X: points to the 5D array of the rows
+                size: the total number of rows in the dataset
+Return Value: 1 if the dataset is linearly separable, 0 otherwise
+*/
+
+int hardMargin2(int *class, float X[][5], int size){
+   float *rowWeights = (float*)calloc(size, sizeof(float));
+   if (rowWeights == NULL){
+       fprintf(stderr, "Memory allocation failed for rowWeights.\n");
+       return 0;
+   }
+   float w[1][5]= {0.0, 0.0, 0.0, 0.0, 0.0};
+   float b = 0.0;
+   float maxNorm = 1.0;
+   const int maxIterations = 5000;
+   const float tolerance = 1e-6;
+
+   for (int i = 0; i < size; i++){
+       float norm = dotProduct5D(X, X, i, i);
+       if (norm > maxNorm) maxNorm = norm;
+   }
+   float learningRate = 0.5 / maxNorm;
+
+   for (int iter = 0; iter < maxIterations; iter++){
+        float maxWeightChange = 0.0;
+        for (int i = 0; i < size; i++){
+            float oldWeight = rowWeights[i];
+            float newWeight = alphaWeight(rowWeights, X, i, class, size, learningRate);
+            float difference = fabs(newWeight - oldWeight);
+            if (difference > maxWeightChange) maxWeightChange = difference;
+        }
+        BalanceViaShifting(rowWeights, size, class);
+        if (maxWeightChange < tolerance) break;
+   }
+    calculatingSlope(rowWeights, class, X, w, size);
+    calculatingBias(rowWeights, class, X, w, &b, size);
+
+    int isLinearlySeparable = 1;
+    for (int i = 0; i < size; i++){
+        float decisionValue = dotProduct5D(w, X, 0, i) + b;
+        if (class[i] * decisionValue <= 0.95){
+            isLinearlySeparable = 0;
+            break;
+        }
+    }
+
+    free(rowWeights);
+    return isLinearlySeparable;
+}
+

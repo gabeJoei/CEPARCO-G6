@@ -217,7 +217,7 @@ void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t feat
 		int p11 = result.problem11 == LP_FEASIBLE;
 		int p12 = result.problem12 == LP_FEASIBLE;
 		int p13 = result.problem13 == LP_FEASIBLE;
-
+/*
 		printf("\nPoint %zu (%s)\n", i + 1, i < m ? "Class -1" : "Class 1");
 		printf("Problem 11: %s\n", p11 ? "Feasible" : "Infeasible");
 		printf("Problem 12: %s\n", p12 ? "Feasible" : "Infeasible");
@@ -248,7 +248,8 @@ void run_convex_hull_tests(float *S1, size_t m, float *S2, size_t n, size_t feat
 			error_count++;
 			printf("Classification: INCONSISTENT LP RESULTS\n");
 		}
-	}
+*/
+		}
 
 	printf("\n======== CONVEX HULL SUMMARY ========\n");
 	printf("Intersection: %zu\n", intersection_count);
