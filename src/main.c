@@ -6,9 +6,9 @@
 #define MAX_ROWS 1024 // adjust as needed. The csv is 815x5
 #define NUM_FEATURES 5
 
-void compute_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
-void calculate_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
-size_t calculate_barycenter_criteria(float *classPos1, float *classNeg1, float *X, float *filtered, size_t numFeatures, size_t rows);
+//void compute_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
+//void calculate_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
+//size_t calculate_barycenter_criteria(float *classPos1, float *classNeg1, float *X, float *filtered, size_t numFeatures, size_t rows);
 
 void printVals(float *X){
 	for (size_t i = 0; i < 5; i++)
@@ -81,13 +81,38 @@ void correctnessCheckEquations(float *barycenterC, float *barycenterASM, size_t 
 		printf("All barycenter values match between C and ASM implementations.\n");
 	}
 }
+
+/*
+	Soft Margin Equations: min_{w,b,x} = 1/2 ||w||^2 + C * sum(xi) 
+	s.t. yi * (w^T * ni + b) >= 1 - xi 
+	where: 
+	1/2||w||^2 is to maximize margin 
+	C * sum(xi) is the penalty term that penalizes misclassifications 
+
+	w is weight vetor
+	b is bias or intercept term
+	ni is feature vector for each sample
+	yi is the label for each sample 
+	xi is the slack variable for each sample
+	C is the penalty for margin violations
+	N is the number of samples 
+
+	Understanding xi:
+	xi = 0, correctly classified and outside the margin
+	0 < xi < 1, correctly classified but inside the margin
+	xi = 1, on the margin
+	xi > 1, misclassified
+	
+	Understanding C:
+	C determines how heavy we penalize margin violations
+	when C is very large, it's equivalent to hard margin SVM, where we don't allow any misclassifications
+	when C is small, we allow more misclassifications, which can be useful for noisy data
+*/
+
+
 int main()
 {
-	// STEP 0: Initialize memory space for classes w/ features x1-x5 as rows
-	float *X_classNeg1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
-	float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
-
-	// STEP 1: Read from csv
+	// STEP 0: Initialize memory space for classes w/ features x1-x5 as rows float *X_classNeg1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float)); float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float)); // STEP 1: Read from csv
 	FILE *file = fopen("../data.csv", "r");
 	if (!file)
 	{
@@ -165,6 +190,8 @@ int main()
 	float z_B_pos1[NUM_FEATURES];
 
 	printf("\n======== BARYCENTER CALCULATION ========\n");
+
+	/*
 	printf("\n======== BARYCENTER EQUATIONS ASM RESULTS ========\n");
 	printf("Calculating barycenter for Class -1:\n");
 	if (count_neg1 > 0)
@@ -179,6 +206,7 @@ int main()
 		calculate_barycenter(NUM_FEATURES, count_1, X_class1, z_B_pos1);
 		printCalculatedBarycenter(z_B_pos1, NUM_FEATURES);
 	}
+	*/
 
 	printf("\n======== BARYCENTER EQUATIONS C RESULTS ========\n");
 	printf("Calculating barycenter for Class -1:\n");
@@ -222,6 +250,7 @@ int main()
 	retained_pos1_count = calculate_barycenter_criteria(z_B_neg1, z_B_pos1, X_class1, filtered_pos1_asm, NUM_FEATURES, count_1);
 
 	
+	/*
 	printf("\n======== BARYCENTER CRITERIA ASM RESULTS ========\n");
 	printf("Class -1: %zu / %d retained\n", retained_neg1_count, count_neg1);
 	printf("Class  1: %zu / %d retained\n", retained_pos1_count, count_1);
@@ -230,6 +259,7 @@ int main()
 	printVals(filtered_neg1_asm);
 	printf("\nRetained Class 1 Samples:\n");
 	printVals(filtered_pos1_asm);
+	*/
 
 	printf("\n======================================================\n");
 
@@ -246,6 +276,7 @@ int main()
 	printVals(filtered_pos1);
 	printf("\n======================================================\n");
 	
+	/*
 	printf("\n======== COMPARISON OF RESULTS ========\n");
 
 	printf("Comparing calculated centriods of C with calculated centriods of ASM for class -1:\n");
@@ -256,6 +287,7 @@ int main()
 	correctnessCheckCriteria(filtered_neg1, filtered_neg1_asm, retained_neg1_count, NUM_FEATURES);
 	printf("Comparing filtered_pos1 of C with filtered_pos1_asm:\n");
 	correctnessCheckCriteria(filtered_pos1, filtered_pos1_asm, retained_pos1_count, NUM_FEATURES);
+	*/
 
 
 	free(filtered_neg1);
