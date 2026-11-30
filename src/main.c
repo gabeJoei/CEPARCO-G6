@@ -119,7 +119,7 @@ int main(void)
         	run_soft_margin_path(&dataset);
 			double end= get_time_us();
 		
-	printf("\n-------- TIMING SUMMARY ( Soft Margin, Avg of %d runs) --------\n", BENCHMARK_RUNS);
+	printf("\n-------- TIMING SUMMARY ( Soft Margin) --------\n");
     printf("Stage 0 (Problem 7) : %.2f us\n", time_p7);
 	printf("Stage 1 (Soft Margin (feasible)) : %.2f us\n", end-start);
 	printf("Stage 2 (Whole Pipeline)   : %.2f us\n", p7_ave+ (end-start));
