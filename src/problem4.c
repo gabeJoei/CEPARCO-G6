@@ -1,4 +1,7 @@
-
+#include <stddef.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <math.h>
 
 float dotProduct5D( float vec1[][5], float vec2[][5], int i, int j)
 {
@@ -109,4 +112,137 @@ void calculatingBiasSoft(
     } else {
         *b = 0.0;
     }
+}
+
+void calculatingSlope(float *rowWeights, int *class, float X[][5], float w[1][5],int size){
+    for (int i = 0; i < size; i++){
+        if (rowWeights[i] > 0.0){
+            float coeff = rowWeights[i] * class[i];
+            for (int j = 0; j < 5; j++){
+                w[0][j] += coeff * X[i][j];
+            }
+        }
+    }
+}
+
+int softMargin4(
+    const float *filtered_pos1,
+    const float *filtered_neg1,
+    size_t pos_count,
+    size_t neg_count,
+    float w[5],
+    float *b,
+    int size,
+    float C
+){
+    if (size <= 0 || C <= 0.0 ||
+        pos_count + neg_count != (size_t)size)
+        return 0;
+
+    float (*X)[5] = malloc(size * sizeof(*X));
+    int *class = malloc(size * sizeof(int));
+    float *rowWeights = calloc(size, sizeof(float));
+
+    if (X == NULL || class == NULL || rowWeights == NULL){
+        fprintf(stderr, "Memory allocation failed.\n");
+        free(X);
+        free(class);
+        free(rowWeights);
+        return 0;
+    }
+
+    float w_c[1][5] = {{0.0}};
+
+    float maxNorm = 1.0;
+
+    const int maxIterations = 5000;
+    const float tolerance = 1e-6;
+
+    int index = 0;
+
+    // Copy positive samples
+    for (int i = 0; i < pos_count; i++){
+        for (int j = 0; j < 5; j++)
+            X[index][j] = filtered_pos1[i * 5 + j];
+
+        class[index] = 1;
+        index++;
+    }
+
+    // Copy negative samples
+    for (int i = 0; i < neg_count; i++){
+        for (int j = 0; j < 5; j++)
+            X[index][j] = filtered_neg1[i * 5 + j];
+
+        class[index] = -1;
+        index++;
+    }
+
+    // Calculate maximum norm
+    for (int i = 0; i < size; i++){
+        float norm = dotProduct5D(X, X, i, i);
+
+        if (norm > maxNorm)
+            maxNorm = norm;
+    }
+
+    float learningRate = 0.5 / maxNorm;
+
+    // Optimize alpha values
+    for (int iter = 0; iter < maxIterations; iter++){
+
+        float maxWeightChange = 0.0;
+
+        for (int i = 0; i < size; i++){
+
+            float oldWeight = rowWeights[i];
+
+            float newWeight = alphaWeightWithBounds(
+                rowWeights, X, i, class,
+                size, learningRate, C
+            );
+
+            float difference = fabs(newWeight - oldWeight);
+
+            if (difference > maxWeightChange)
+                maxWeightChange = difference;
+        }
+
+        BalanceViaShiftingWithBounds(rowWeights, size, class, C);
+
+        if (maxWeightChange < tolerance)
+            break;
+    }
+
+    // Calculate slope
+    calculatingSlope(rowWeights, class, X, w_c, size);
+
+    // Calculate bias
+    calculatingBiasSoft(
+        rowWeights, class, X, w_c, b, size, C
+    );
+
+    // Copy weights
+    for (int j = 0; j < 5; j++)
+        w[j] = w_c[0][j];
+
+    // Check classification
+    int correctlyClassified = 1;
+
+    for (int i = 0; i < size; i++){
+
+        float decisionValue =
+            dotProduct5D(w_c, X, 0, i) + (*b);
+
+        if (class[i] * decisionValue <= 0.0){
+            correctlyClassified = 0;
+            break;
+        }
+    }
+
+    free(rowWeights);
+    free(class);
+    free(X);
+
+    return correctlyClassified;
 }
