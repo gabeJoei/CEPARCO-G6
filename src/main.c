@@ -5,8 +5,8 @@
 #include <glpk.h>
 #include "convex_hull_lp.h"
 #include "problem2.c"
-
-#define MAX_ROWS 9000 // adjust as needed. The csv is 815x5
+#include <time.h>
+#define MAX_ROWS 2500 // adjust as needed. The csv is 815x5
 #define NUM_FEATURES 5
 
 void compute_barycenter(size_t features, size_t rows, float *X, float *out_barycenter);
@@ -25,6 +25,14 @@ void printVals(float *X)
 			   X[i * NUM_FEATURES + 3],
 			   X[i * NUM_FEATURES + 4]);
 	}
+}
+
+
+
+static double get_time_us(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1e6 + (double)ts.tv_nsec / 1e3;
 }
 
 void correctnessCheckCriteria(float *X, float *Y, size_t rows, size_t features)
@@ -290,7 +298,7 @@ int main()
 	float *X_class1 = malloc(MAX_ROWS * NUM_FEATURES * sizeof(float));
 
 	// STEP 1: Read from csv
-	FILE *file = fopen("../infeasible_2500_uneven2.csv", "r");
+	FILE *file = fopen("../infeasible_2500_uneven3.csv", "r");
 	if (!file)
 	{
 		// Clean up before exiting
@@ -372,37 +380,66 @@ int main()
 		// Example barycenter calculation for both classes
 		float z_B_neg1[NUM_FEATURES];
 		float z_B_pos1[NUM_FEATURES];
+		float total_time_asm_neg = 0.0;
+		float total_time_asm_pos = 0.0;
+		float total_time_c_neg = 0.0;
+		float total_time_c_pos = 0.0;
 
 		printf("\n======== BARYCENTER CALCULATION ========\n");
 		printf("\n======== BARYCENTER EQUATIONS ASM RESULTS ========\n");
 		printf("Calculating barycenter for Class -1:\n");
 		if (count_neg1 > 0)
 		{
-			calculate_barycenter(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1);
+			
+			for(int i = 0; i < 5; i++){
+				double start_time_asm = get_time_us();
+				calculate_barycenter(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1);
+				double end_time_asm = get_time_us();
+				total_time_asm_neg += (end_time_asm - start_time_asm);
+			}
 			printCalculatedBarycenter(z_B_neg1, NUM_FEATURES);
 		}
 
 		printf("Calculating barycenter for Class 1:\n");
 		if (count_1 > 0)
 		{
-			calculate_barycenter(NUM_FEATURES, count_1, X_class1, z_B_pos1);
+			
+			for(int i = 0; i < 5; i++){
+				double start_time_asm = get_time_us();
+				calculate_barycenter(NUM_FEATURES, count_1, X_class1, z_B_pos1);
+				double end_time_asm = get_time_us();
+				total_time_asm_pos += (end_time_asm - start_time_asm);
+			}
 			printCalculatedBarycenter(z_B_pos1, NUM_FEATURES);
 		}
+
+		printf("Total time taken for barycenter calculation (ASM) for both classes: %.2f microseconds\nAverage: %.2f microseconds\n", total_time_asm_neg + total_time_asm_pos, (total_time_asm_neg + total_time_asm_pos) / 5);
 
 		printf("\n======== BARYCENTER EQUATIONS C RESULTS ========\n");
 		printf("Calculating barycenter for Class -1:\n");
 		if (count_neg1 > 0)
 		{
-			compute_barycenter(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1);
+			for(int i = 0; i < 5; i++){
+				double start_time_c = get_time_us();
+				compute_barycenter(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1);
+				double end_time_c = get_time_us();
+				total_time_c_neg += (end_time_c - start_time_c);
+			}
 			printCalculatedBarycenter(z_B_neg1, NUM_FEATURES);
 		}
 
 		printf("Calculating barycenter for Class 1:\n");
 		if (count_1 > 0)
 		{
-			compute_barycenter(NUM_FEATURES, count_1, X_class1, z_B_pos1);
+			for(int i = 0; i < 5; i++){
+				double start_time_c = get_time_us();
+				compute_barycenter(NUM_FEATURES, count_1, X_class1, z_B_pos1);
+				double end_time_c = get_time_us();
+				total_time_c_pos += (end_time_c - start_time_c);
+			}
 			printCalculatedBarycenter(z_B_pos1, NUM_FEATURES);
 		}
+		printf("Total time taken for barycenter calculation (C) for both classes: %.2f microseconds\nAverage: %.2f microseconds\n", total_time_c_neg + total_time_c_pos, (total_time_c_neg + total_time_c_pos) / 5);
 
 		/////////////////////////////////////////////////////////
 		// STEP 3: Apply C Barycenter Criteria
@@ -426,12 +463,18 @@ int main()
 			return 1;
 		}
 
-		retained_neg1_count = calculate_barycenter_criteria(z_B_pos1, z_B_neg1, X_classNeg1, filtered_neg1_asm, NUM_FEATURES, count_neg1);
-		retained_pos1_count = calculate_barycenter_criteria(z_B_neg1, z_B_pos1, X_class1, filtered_pos1_asm, NUM_FEATURES, count_1);
-
+		
 		printf("\n======== BARYCENTER CRITERIA ASM RESULTS ========\n");
-		printf("Class -1: %zu / %d retained\n", retained_neg1_count, count_neg1);
-		printf("Class  1: %zu / %d retained\n", retained_pos1_count, count_1);
+		float total_time_asm = 0.0;
+		for (int i = 0; i < 5; i++){
+			double start_time_asm = get_time_us();
+			retained_neg1_count = calculate_barycenter_criteria(z_B_pos1, z_B_neg1, X_classNeg1, filtered_neg1_asm, NUM_FEATURES, count_neg1);
+			retained_pos1_count = calculate_barycenter_criteria(z_B_neg1, z_B_pos1, X_class1, filtered_pos1_asm, NUM_FEATURES, count_1);
+			double end_time_asm = get_time_us();
+			total_time_asm += (end_time_asm - start_time_asm);
+		}
+		
+		printf("\nTime taken for barycenter criteria (ASM): %.2f microseconds\nAverage: %.2f microseconds\n", total_time_asm, total_time_asm / 5);
 		printf("Retained Class -1 Samples:\n");
 
 		printVals(filtered_neg1_asm);
@@ -440,12 +483,17 @@ int main()
 
 		printf("\n======================================================\n");
 
-		retained_neg1_count = calculate_barycenter_criteria_c(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1, z_B_pos1, filtered_neg1);
-		retained_pos1_count = calculate_barycenter_criteria_c(NUM_FEATURES, count_1, X_class1, z_B_pos1, z_B_neg1, filtered_pos1);
-
 		printf("\n======== BARYCENTER CRITERIA RESULTS ========\n");
-		printf("Class -1: %zu / %d retained\n", retained_neg1_count, count_neg1);
-		printf("Class  1: %zu / %d retained\n", retained_pos1_count, count_1);
+		float total_time_c = 0.0;
+		for (int i = 0; i < 5; i++){
+			double start_time_c = get_time_us();
+			retained_neg1_count = calculate_barycenter_criteria_c(NUM_FEATURES, count_neg1, X_classNeg1, z_B_neg1, z_B_pos1, filtered_neg1);
+			retained_pos1_count = calculate_barycenter_criteria_c(NUM_FEATURES, count_1, X_class1, z_B_pos1, z_B_neg1, filtered_pos1);
+			double end_time_c = get_time_us();
+			total_time_c += (end_time_c - start_time_c);
+		}
+		
+		printf("\nTime taken for barycenter criteria (C): %.2f microseconds\nAverage: %.2f microseconds\n", total_time_c, total_time_c / 5);
 
 		printf("Retained Class -1 Samples:\n");
 		printVals(filtered_neg1);
